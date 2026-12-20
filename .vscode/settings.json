@@ -1,0 +1,13 @@
+{
+    "cmake.configureOnOpen": false,
+    "cmake.buildDirectory": "${workspaceFolder}/build/VS2022",
+    "cmake.generator": "Visual Studio 17 2022",
+    "cmake.platform": "x64",
+    "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+    "json.schemas": [
+        {
+            "fileMatch": ["/Plugins/FocusBorder/settings.json"],
+            "url": "./Plugins/FocusBorder/settings.schema.json"
+        }
+    ]
+}

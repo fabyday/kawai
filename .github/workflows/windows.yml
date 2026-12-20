@@ -1,0 +1,74 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Configure
+        run: cmake -S . -B build/CI -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+      - name: Build
+        run: cmake --build build/CI --config Release --parallel 2
+      - name: Test the host and services
+        run: ctest --test-dir build/CI -C Release --no-tests=error --output-on-failure
+      - name: Test FocusBorder
+        run: node --test Tests/Unit/FocusBorder.test.cjs
+      - name: Test VM scripts with simulated guests
+        run: ./Scripts/VM/Test-VMWorkflow.ps1
+      - name: Stage runtime
+        run: cmake --install build/CI --config Release --component KawaiRuntime --prefix build/package
+      - name: Create ZIP and checksum
+        run: |
+          New-Item -ItemType Directory -Path build/dist | Out-Null
+          $zip = 'build/dist/Kawai-windows-x64.zip'
+          Compress-Archive -Path build/package/* -DestinationPath $zip
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath "$zip.sha256" -Value "$hash  Kawai-windows-x64.zip" -Encoding ascii
+          Expand-Archive -LiteralPath $zip -DestinationPath build/extracted
+      - name: Test extracted package and live reload
+        run: |
+          ./Tests/Integration/Test-PluginPackage.ps1 -Bin ./build/extracted
+          ./Tests/Integration/Test-LiveDemo.ps1 -Bin ./build/extracted
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Kawai-windows-x64
+          path: build/dist/*
+          if-no-files-found: error
+          compression-level: 0
+
+  attach:
+    name: Attach files to the published release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Kawai-windows-x64
+          path: dist
+      - name: Upload ZIP and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload --repo "$GITHUB_REPOSITORY" -- "$TAG" dist/Kawai-windows-x64.zip dist/Kawai-windows-x64.zip.sha256

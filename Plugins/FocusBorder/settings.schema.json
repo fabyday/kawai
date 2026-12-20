@@ -1,0 +1,33 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Kawai FocusBorder",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "radius": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 256,
+            "default": 10,
+            "description": "Outer radius in DIPs. Set to 0 for square corners."
+        },
+        "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "default": 3,
+            "description": "Stroke thickness in DIPs."
+        },
+        "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#24D8FF",
+            "description": "Opaque RGB color in #RRGGBB format."
+        },
+        "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show an outline on eligible foreground windows."
+        }
+    }
+}

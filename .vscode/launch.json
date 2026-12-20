@@ -1,0 +1,116 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "C++ | FocusBorder startup (headless)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/VS2022/Debug/Kawai.exe",
+            "args": [
+                "--check",
+                "--plugin",
+                "FocusBorder"
+            ],
+            "cwd": "${workspaceFolder}/build/VS2022/Debug",
+            "preLaunchTask": "Kawai: Build Debug",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": "C++ | Plugin with mock services",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/VS2022/Tests/Debug/KawaiHostTests.exe",
+            "args": [
+                "plugin"
+            ],
+            "cwd": "${workspaceFolder}/build/VS2022/Tests",
+            "preLaunchTask": "Kawai: Build Debug",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": "C++ | Live reload with mock services",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/VS2022/Tests/Debug/KawaiHostTests.exe",
+            "args": [
+                "livePlugin"
+            ],
+            "cwd": "${workspaceFolder}/build/VS2022/Tests",
+            "preLaunchTask": "Kawai: Build Debug",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": "C++ | Window Lab layout (headless)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/VS2022/Tests/Debug/KawaiHostTests.exe",
+            "args": [
+                "labLayout"
+            ],
+            "cwd": "${workspaceFolder}/build/VS2022/Tests",
+            "preLaunchTask": "Kawai: Build Debug",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": "C++ | Run empty host",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/VS2022/Debug/Kawai.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}/build/VS2022/Debug",
+            "preLaunchTask": "Kawai: Build Debug",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": "TypeScript | FocusBorder with mock services",
+            "type": "node",
+            "request": "launch",
+            "program": "${workspaceFolder}/Tests/Mocks/DebugFocusBorder.cjs",
+            "args": [
+                "${workspaceFolder}/build/VS2022/Debug/FocusBorder.debug.cjs"
+            ],
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Kawai: Bundle TypeScript for debugger",
+            "sourceMaps": true,
+            "outFiles": [
+                "${workspaceFolder}/build/VS2022/Debug/FocusBorder.debug.cjs"
+            ],
+            "skipFiles": [
+                "<node_internals>/**"
+            ],
+            "console": "internalConsole"
+        },
+        {
+            "name": "PowerShell | Watch VM scenario",
+            "type": "PowerShell",
+            "request": "launch",
+            "script": "${workspaceFolder}/Scripts/VM/Invoke-KawaiVM.ps1",
+            "args": [
+                "Demo",
+                "-Scenario",
+                "${input:scenario}",
+                "-Watch"
+            ],
+            "cwd": "${workspaceFolder}",
+            "createTemporaryIntegratedConsole": true
+        }
+    ],
+    "inputs": [
+        {
+            "id": "scenario",
+            "type": "pickString",
+            "description": "Guest scenario",
+            "options": [
+                "WindowLab",
+                "Editor",
+                "Manual"
+            ],
+            "default": "WindowLab"
+        }
+    ]
+}

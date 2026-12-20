@@ -1,0 +1,9 @@
+#pragma once
+
+namespace Kawai::Demo
+{
+inline constexpr wchar_t POLICY_SOURCE[] = LR"kawai(
+@KAWAI_FOCUS_POLICY@
+createFocusBorder();
+)kawai";
+}
