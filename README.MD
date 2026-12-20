@@ -2,23 +2,16 @@
 
 [![Windows build and tests](https://github.com/fabyday/kawai/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/fabyday/kawai/actions/workflows/windows.yml)
 
-Kawai lets you customize your Windows 11 desktop with JavaScript and TypeScript plugins.
-Native services give plugins access to windows, displays, and overlays.
+***kawai*** is an extensible, plugin-driven desktop enhancement platform for Windows 11 and beyond.
 
-The included **FocusBorder** plugin outlines the active window. You can change the
-border color, width, and corner radius in [settings.json](Plugins/FocusBorder/settings.json).
+Designed with modularity, flexibility, and customization in mind, kawai aims to give users greater control over their desktop experience — from tiling window management and global hotkeys to taskbar customization, desktop automation, and beyond.
 
-## Try FocusBorder
+kawai provides a unified platform where developers and users can extend, customize, and redefine their Windows desktop experience through plugins and Services.
 
-Download `Kawai-windows-x64.zip` from [Releases](https://github.com/fabyday/kawai/releases)
-or the latest successful [Windows build](https://github.com/fabyday/kawai/actions/workflows/windows.yml).
-Extract the ZIP and open PowerShell in the folder containing `Kawai.exe`.
+## TypeScript plugins
 
-```powershell
-.\Kawai.exe --plugin FocusBorder
-```
-
-Switch windows to see the border follow the focus. Run `.\Kawai.exe --stop` to exit.
+You can write plugins in TypeScript. See [FocusBorder](Plugins/FocusBorder/FocusBorder.ts)
+for an example that draws a border around the active window.
 
 ## Development
 
