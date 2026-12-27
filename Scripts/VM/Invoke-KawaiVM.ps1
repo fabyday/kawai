@@ -6,7 +6,7 @@ param(
     [string]$Action,
     [string]$ConfigPath = (Join-Path $PSScriptRoot '..\..\build\VM\Local.psd1'),
     [pscredential]$Credential,
-    [ValidateSet('Editor','WindowLab','Manual')]
+    [ValidateSet('Editor','WindowLab','SplitView','Desktop','Manual')]
     [string]$Scenario = 'Editor',
     [switch]$Watch,
     [switch]$FocusBorder,
@@ -87,10 +87,12 @@ if ($Action -eq 'Restore') {
 $reset = $Action -eq 'Test'
 $demo = $Action -eq 'Demo'
 if ($demo) {
+    $pluginName = if ($Scenario -eq 'Desktop') { 'Tiling' } else { 'FocusBorder' }
     $operation = "Start or reuse the $Scenario scenario, replacing a changed demo gracefully"
     if ($RestartDemo) { $operation = "Restart the verified demo with $Scenario" }
     if (!$NoConnect) { $operation += ' and reuse or open VMConnect' }
-    if ($FocusBorder) { $operation += ' and highlight the active window with FocusBorder' }
+    if ($Scenario -eq 'Desktop') { $operation += ' and tile ordinary guest application windows' }
+    elseif ($FocusBorder) { $operation += ' and highlight the active window with FocusBorder' }
     if ($Watch) { $operation += ' and watch the plugin sources for changes' }
 } elseif ($reset) {
     $operation = "Discard changes, restore $($baseline.Name), run tests, collect logs and restore again"
@@ -122,7 +124,9 @@ if ($demo) {
 }
 
 # Finish the build before discarding any guest state.
-$package = & (Join-Path $PSScriptRoot 'New-KawaiTestPackage.ps1') -FocusBorder:$FocusBorder
+$packageOptions = @{ FocusBorder = $FocusBorder }
+if ($demo) { $packageOptions.DemoPlugin = $pluginName }
+$package = & (Join-Path $PSScriptRoot 'New-KawaiTestPackage.ps1') @packageOptions
 $runId = Split-Path -Leaf $package
 $output = Join-Path (Split-Path -Parent (Split-Path -Parent $package)) "Results\$runId"
 $null = New-Item -ItemType Directory -Path $output
@@ -151,7 +155,7 @@ try {
         [ordered]@{ Name = $Scenario; Watch = $Watch.IsPresent } | ConvertTo-Json -Compress |
             Set-Content -LiteralPath $scenarioPath -Encoding Ascii
         $files += Get-Item -LiteralPath $scenarioPath
-        if ($Scenario -eq 'WindowLab') {
+        if ($Scenario -in @('WindowLab','SplitView')) {
             $lab = Join-Path $PSScriptRoot '..\..\build\VM\Tests\Release\KawaiWindowLab.exe'
             Copy-Item -LiteralPath $lab -Destination $package
             $files += Get-Item -LiteralPath (Join-Path $package 'KawaiWindowLab.exe')
@@ -184,7 +188,7 @@ try {
             Set-Content -LiteralPath $diagnostics -Value $message -Encoding UTF8
             Write-Output $message
             if ($Watch) {
-                & (Join-Path $PSScriptRoot 'Watch-KawaiPlugin.ps1') -Session $session -RunId $previous.RunId -Manifest $manifest -Log $diagnostics
+                & (Join-Path $PSScriptRoot 'Watch-KawaiPlugin.ps1') -Session $session -RunId $previous.RunId -Manifest $manifest -Log $diagnostics -Plugin $pluginName
             }
             return
         }
@@ -213,7 +217,7 @@ try {
                     Write-Output $_
                 }
             if ($Watch) {
-                & (Join-Path $PSScriptRoot 'Watch-KawaiPlugin.ps1') -Session $session -RunId $runId -Manifest $manifest -Log $diagnostics
+                & (Join-Path $PSScriptRoot 'Watch-KawaiPlugin.ps1') -Session $session -RunId $runId -Manifest $manifest -Log $diagnostics -Plugin $pluginName
             }
         } catch {
             Add-Content -LiteralPath $diagnostics -Value $_.Exception.Message -Encoding UTF8

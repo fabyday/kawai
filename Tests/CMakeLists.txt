@@ -51,6 +51,7 @@ set_tests_properties(Host.Check Host.InvalidArgument Host.MessageLoop PROPERTIES
 
 add_subdirectory(Fixtures/FocusBorder)
 
-add_executable(KawaiWindowLab WIN32 Fixtures/WindowLab/WindowLab.cpp Fixtures/WindowLab/Layout.cpp)
+add_executable(KawaiWindowLab WIN32 Fixtures/WindowLab/WindowLab.cpp Fixtures/WindowLab/Layout.cpp
+    Fixtures/WindowLab/SplitView.cpp)
 kawai_configure_target(KawaiWindowLab)
 target_link_libraries(KawaiWindowLab PRIVATE user32 gdi32 advapi32)

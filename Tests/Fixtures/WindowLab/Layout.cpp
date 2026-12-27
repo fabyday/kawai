@@ -76,4 +76,30 @@ std::array<Rect, 3> calculateLayout(Rect work, Arrangement arrangement)
     placeNode(&root, inner, gap, placements);
     return placements;
 }
+
+std::optional<std::size_t> findSlot(const Slots& slots, int x, int y)
+{
+    for (std::size_t index = 0; index < slots.size(); ++index)
+    {
+        const auto& slot = slots[index];
+        if (x >= slot.m_left && x < slot.m_right && y >= slot.m_top && y < slot.m_bottom)
+        {
+            return index;
+        }
+    }
+    return std::nullopt;
+}
+
+std::array<std::size_t, 3> SplitState::getVisiblePanels() const
+{
+    return {m_stack.at(m_selected), m_side[0], m_side[1]};
+}
+
+void SplitState::swapPanels(std::size_t source, std::size_t target)
+{
+    const auto getPanel = [&](std::size_t slot) -> std::size_t& {
+        return slot == 0 ? m_stack.at(m_selected) : m_side.at(slot - 1);
+    };
+    std::swap(getPanel(source), getPanel(target));
+}
 } // namespace Kawai::Tests::WindowLab

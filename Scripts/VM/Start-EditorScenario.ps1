@@ -30,7 +30,7 @@ if ($FocusBorder -ne (Test-Path -LiteralPath (Join-Path $Directory 'Services\Foc
     throw 'Unexpected FocusBorder demo payload.'
 }
 $scenario = Get-Content -LiteralPath (Join-Path $Directory 'Scenario.json') -Raw | ConvertFrom-Json
-if ($scenario.Name -notin @('Editor','WindowLab','Manual') -or $scenario.Watch -isnot [bool] -or
+if ($scenario.Name -notin @('Editor','WindowLab','SplitView','Desktop','Manual') -or $scenario.Watch -isnot [bool] -or
     (($scenario.Watch -or $scenario.Name -ne 'Editor') -and !$FocusBorder)) {
     throw 'Invalid guest scenario.'
 }
@@ -67,7 +67,8 @@ $launch = {
         $scenario = Get-Content -LiteralPath '.\Scenario.json' -Raw | ConvertFrom-Json
         $Host.UI.RawUI.WindowTitle = 'Kawai | ' + $scenario.Name
         $options = @{ FilePath = '.\Kawai.exe'; PassThru = $true }
-        if ($border) { $options.ArgumentList = @('--plugin','FocusBorder') }
+        $plugin = if ($scenario.Name -eq 'Desktop') { 'Tiling' } else { 'FocusBorder' }
+        if ($border) { $options.ArgumentList = @('--plugin',$plugin) }
         if ($scenario.Watch) { $options.ArgumentList += '--watch' }
         $app = Start-Process @options
         if ($app.WaitForExit(1200)) { throw 'Kawai exited during startup. Check %LOCALAPPDATA%\Kawai\Logs\Kawai.log.' }
@@ -75,13 +76,43 @@ $launch = {
         Write-Host $status -ForegroundColor Green
         Write-Host 'Return to this console and press Enter to stop Kawai.'
         if ($border) {
-            Write-Host 'FocusBorder active. Switch between windows to test the outline.' -ForegroundColor Cyan
+            Write-Host ($plugin + ' active. Switch between windows to test the outline.') -ForegroundColor Cyan
         }
         if ($scenario.Watch) { Write-Host 'Live updates enabled. Save changes on the development host.' }
-        if ($scenario.Name -eq 'WindowLab') {
-            Write-Host 'Window Lab: watch the tour, then drag, resize and switch windows. Press R in a panel to replay.'
-            $lab = Start-Process -FilePath '.\KawaiWindowLab.exe' -ArgumentList $app.Id -PassThru
-            if ($lab.WaitForExit(600)) { throw 'Window Lab exited during startup.' }
+        if ($scenario.Name -in @('WindowLab','SplitView')) {
+            $labArgs = [string]$app.Id
+            if ($scenario.Name -eq 'SplitView') {
+                $labArgs = '--split {0}' -f $app.Id
+                Write-Host 'Split View | Drag a window onto another to swap. Click a stack marker or press Tab. L mirrors. R resets.'
+            } else {
+                Write-Host 'Window Lab: watch the tour, then drag, resize and switch windows. Press R in a panel to replay.'
+            }
+            $lab = Start-Process -FilePath '.\KawaiWindowLab.exe' -ArgumentList $labArgs -PassThru -WorkingDirectory $PWD.Path -RedirectStandardError '.\WindowLab.log'
+            if ($lab.WaitForExit(600)) {
+                $reason = Get-Content -LiteralPath '.\WindowLab.log' -Raw
+                throw ('Window Lab exited during startup. {0}' -f $reason)
+            }
+        } elseif ($scenario.Name -eq 'Desktop') {
+            $rule = (Get-Content -LiteralPath '.\Plugins\Tiling\settings.json' -Raw | ConvertFrom-Json).swap
+            if ($rule) {
+                Write-Host ('Drag swaps {0}. Hold {1} when starting a drag to swap {2}.' -f $rule.default,$rule.modifier,$rule.modified)
+            }
+            Write-Host 'Click a marker outside the stack to switch windows.'
+            Write-Host 'Open more apps to join the stack. Restore maximized apps to tile them.'
+            if (!(Get-Process -Name notepad -ErrorAction SilentlyContinue | Where-Object SessionId -eq $desktop)) {
+                @('Kawai  /  Desktop', '', 'Drag a title bar onto another tile to swap.',
+                  'Click a marker on the left to switch apps.', 'Open or close windows to reflow the layout.') |
+                    Set-Content -LiteralPath '.\Desktop.txt' -Encoding UTF8
+                Start-Process -FilePath 'notepad.exe' -ArgumentList '.\Desktop.txt'
+            }
+            if (!(Get-Process -Name mspaint -ErrorAction SilentlyContinue | Where-Object SessionId -eq $desktop) -and
+                (Get-Command mspaint.exe -ErrorAction SilentlyContinue)) {
+                Start-Process -FilePath 'mspaint.exe'
+            }
+            $folders = @(Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object SessionId -eq $desktop)
+            if ($folders.Count -lt 2) {
+                Start-Process -FilePath 'explorer.exe' -ArgumentList ([char]34 + $env:USERPROFILE + [char]34)
+            }
         } elseif ($scenario.Name -eq 'Manual') {
             Write-Host 'Free practice: open any guest apps. Kawai will follow the foreground window.'
         } else {
@@ -145,7 +176,7 @@ try {
                         throw "Missing service in Kawai process: $dll"
                     }
                 }
-                Write-Output 'FocusBorder services loaded in Kawai. Check the active window in VMConnect.'
+                Write-Output 'Window, Display and Overlay loaded in Kawai. Check the active window in VMConnect.'
             }
             Write-Output 'Press Enter in the guest demo console to stop Kawai. User applications stay open.'
             return

@@ -45,12 +45,16 @@ set(focus_border_files
     Plugins/FocusBorder/index.js
     Plugins/FocusBorder/settings.json
 )
+set(tiling_files Plugins/Tiling/Tiling.ts Plugins/Tiling/Layout.ts Plugins/Tiling/settings.json)
 add_custom_target(KawaiPlugins ALL
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${PROJECT_BINARY_DIR}/$<CONFIG>/Plugins/Tiling"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${tiling_files}
+        "${PROJECT_BINARY_DIR}/$<CONFIG>/Plugins/Tiling"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${PROJECT_BINARY_DIR}/$<CONFIG>/Plugins/FocusBorder"
     COMMAND ${CMAKE_COMMAND} -E make_directory "${PROJECT_BINARY_DIR}/$<CONFIG>/Services"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${esbuild_SOURCE_DIR}/esbuild.exe" Docs/ThirdPartyNotices.txt
         "${PROJECT_BINARY_DIR}/$<CONFIG>"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different Services/FocusBorder.services
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different Services/FocusBorder.services Services/Tiling.services
         "${PROJECT_BINARY_DIR}/$<CONFIG>/Services"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${focus_border_files}
         "${PROJECT_BINARY_DIR}/$<CONFIG>/Plugins/FocusBorder"
@@ -61,7 +65,8 @@ add_custom_target(KawaiPlugins ALL
 install(TARGETS Kawai RUNTIME DESTINATION . COMPONENT KawaiRuntime)
 install(FILES "${esbuild_SOURCE_DIR}/esbuild.exe" LICENSE Docs/ThirdPartyNotices.txt
     DESTINATION . COMPONENT KawaiRuntime)
-install(FILES Services/FocusBorder.services DESTINATION Services COMPONENT KawaiRuntime)
+install(FILES Services/FocusBorder.services Services/Tiling.services DESTINATION Services COMPONENT KawaiRuntime)
+install(FILES ${tiling_files} DESTINATION Plugins/Tiling COMPONENT KawaiRuntime)
 install(FILES ${focus_border_files} DESTINATION Plugins/FocusBorder COMPONENT KawaiRuntime)
 
 include(CTest)

@@ -33,6 +33,8 @@ export function update(): void {
         overlay!.hideBorder();
         return;
     }
-    overlay!.showRoundedBorder(window.left, window.top, window.right, window.bottom,
+    // Enclose a square frame even at the 45-degree point of the outer arc.
+    const pad = window.maximized ? 0 : Math.ceil(style.radius * (1 - Math.SQRT1_2));
+    overlay!.showRoundedBorder(window.left - pad, window.top - pad, window.right + pad, window.bottom + pad,
                                style.pixels, style.rgb, style.radius);
 }

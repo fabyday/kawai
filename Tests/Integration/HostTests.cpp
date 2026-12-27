@@ -23,12 +23,15 @@ void testBorderRegion()
     using Kawai::Services::createBorderRegion;
     const auto square = createBorderRegion({100, 80, 3, 0});
     const auto rounded = createBorderRegion({100, 80, 3, 10});
+    const auto outside = createBorderRegion({106, 86, 3, 10});
     const auto clamped = createBorderRegion({100, 80, 3, 200});
     const auto maximum = createBorderRegion({100, 80, 3, 40});
     const auto tiny = createBorderRegion({9, 9, 3, 2});
     RECT bounds{};
     const RECT expected{0, 0, 100, 80};
-    if (!PtInRegion(square.get(), 0, 0) || PtInRegion(rounded.get(), 0, 0) ||
+    if (!PtInRegion(outside.get(), 3, 3) || !PtInRegion(outside.get(), 102, 3) ||
+        !PtInRegion(outside.get(), 3, 82) || !PtInRegion(outside.get(), 102, 82) ||
+        !PtInRegion(square.get(), 0, 0) || PtInRegion(rounded.get(), 0, 0) ||
         !PtInRegion(rounded.get(), 50, 2) || PtInRegion(rounded.get(), 50, 3) ||
         !PtInRegion(rounded.get(), 97, 40) || PtInRegion(rounded.get(), 96, 40) ||
         !GetRgnBox(rounded.get(), &bounds) || !EqualRect(&bounds, &expected) ||

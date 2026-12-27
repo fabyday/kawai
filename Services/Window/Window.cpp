@@ -1,4 +1,5 @@
 #include "Adapter.h"
+#include "Desktop.h"
 #include "Platform/UpdateRequest.h"
 
 #include <Windows.h>
@@ -54,7 +55,9 @@ struct WindowEvents
 {
     Hook m_foreground = watchEvent(EVENT_SYSTEM_FOREGROUND);
     Hook m_location = watchEvent(EVENT_OBJECT_LOCATIONCHANGE);
+    Hook m_moveStart = watchEvent(EVENT_SYSTEM_MOVESIZESTART);
     Hook m_moveEnd = watchEvent(EVENT_SYSTEM_MOVESIZEEND);
+    Desktop m_desktop;
 };
 
 using Window = std::optional<WindowEvents>;
@@ -110,9 +113,41 @@ void getForeground(Window& events, const int32_t*, KawaiResult& result)
     }
 }
 
-constexpr KawaiMethod METHODS[] = {{"getForeground", 0, invokeMethod<Window, getForeground>}};
+void enumerateWindows(Window& events, const int32_t*, KawaiResult& result)
+{
+    if (!events)
+    {
+        events.emplace();
+    }
+    events->m_desktop.enumerateWindows(result);
+}
+
+void readWindow(Window& events, const int32_t* args, KawaiResult& result)
+{
+    if (events)
+    {
+        events->m_desktop.readWindow(args[0], result);
+    }
+}
+
+void setFrame(Window& events, const int32_t* args, KawaiResult& result)
+{
+    const RECT bounds{args[1], args[2], args[3], args[4]};
+    result = {1, {{"ok", events && events->m_desktop.setFrame(args[0], bounds)}}};
+}
+
+void activateWindow(Window& events, const int32_t* args, KawaiResult& result)
+{
+    result = {1, {{"ok", events && events->m_desktop.activateWindow(args[0])}}};
+}
+
+constexpr KawaiMethod METHODS[] = {{"getForeground", 0, invokeMethod<Window, getForeground>},
+                                   {"enumerateWindows", 0, invokeMethod<Window, enumerateWindows>},
+                                   {"readWindow", 1, invokeMethod<Window, readWindow>},
+                                   {"setFrame", 5, invokeMethod<Window, setFrame>},
+                                   {"activateWindow", 1, invokeMethod<Window, activateWindow>}};
 constexpr KawaiService SERVICE{
-    KAWAI_SERVICE_ABI,      {"Window", 1, 0},       0, nullptr, 1, METHODS,
+    KAWAI_SERVICE_ABI,      {"Window", 1, 0},       0, nullptr, std::size(METHODS), METHODS,
     createInstance<Window>, destroyInstance<Window>};
 } // namespace
 } // namespace Kawai::Services

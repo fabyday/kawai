@@ -10,10 +10,12 @@ PowerShell terminal in the checkout. For a new machine, start with
 
 ```powershell
 .\Scripts\VM\Invoke-KawaiVM.ps1 Status
+node Scripts/PreviewSettings.mjs
 .\Scripts\VM\Invoke-KawaiVM.ps1 Demo -Scenario WindowLab -Watch
 ```
 
-The second command builds Release, starts the configured guest if necessary,
+The optional Node.js 22.18+ command creates local test settings and previews
+both plugins. The Demo command builds Release, starts the configured guest if necessary,
 reuses or opens VMConnect, waits for the signed-in desktop, and launches the
 scenario as the guest user. A running guest keeps its current state. Demo
 does not restore a checkpoint. The watcher stays in the terminal until you
@@ -21,6 +23,8 @@ detach or Kawai exits. Leave VMConnect open.
 
 | Scenario | What opens in the guest | What to try |
 | --- | --- | --- |
+| `Desktop` | Tiling on ordinary guest apps, including existing windows | Drag a title bar to swap windows and click a stack icon outside the first tile. |
+| `SplitView` | FocusBorder and four lab windows in three fixed tiles | Drag to swap tiles. Click a vertical marker or press Tab to switch stack pages. |
 | `WindowLab` | FocusBorder and three controlled windows | Watch a six-second tour. Move or resize the first panel, activate the fixed-size window and drag the borderless panel. |
 | `Editor` | The default TXT editor, a fresh sample and the demo console | Type and switch between the editor and console. Add `-FocusBorder` or `-Watch` for the outline. This is the default scenario. |
 | `Manual` | FocusBorder and the console only | Open your own guest applications, switch displays and test ordinary workflows. |
@@ -42,6 +46,91 @@ binaries and plugin files with the current run. A match reuses the running
 session. A change starts a fresh scenario after gracefully stopping the
 previous verified Kawai process. Closing the console, disconnecting the viewer
 and signing out are different operations.
+
+### Desktop
+
+```powershell
+.\Scripts\VM\Invoke-KawaiVM.ps1 Demo -Scenario Desktop -Watch
+```
+
+This scenario moves real guest windows. It uses the signed-in desktop,
+starts the Tiling plugin and opens sample apps such as Notepad, Paint and
+File Explorer when available. Open another resizable application to add it
+to the layout. With the default settings, the fourth and following windows
+join the stack, initially in the first tile. Click an external marker or use
+Alt+Tab to bring a window forward. Markers stay visible when focus leaves
+the stack, including when a different app covers the work area. Minimize a
+window to leave the layout and restore it to rejoin.
+
+Run `node Scripts/PreviewSettings.mjs` from the repository root once to create
+the local files. Edit `build/Settings/Tiling.json` and save with Watch running.
+For a VM-free rehearsal see [Try settings locally](../../Docs/VSCode.md#try-settings-locally).
+
+| Setting | Effect |
+| --- | --- |
+| `indicator` | `"icons"` shows executable icons with letter fallbacks. `"lines"` shows thin vertical bars. |
+| `symbols` | Use `["★", "◆", "●"]` to override the first three icons in stack order. Use `[]` for automatic icons. |
+| `tiles` | Maximum of 1, 2 or 3 per display. Set 1 to stack every eligible window. |
+| `size`, `inactiveOpacity` | Marker height in DIPs and inactive alpha from 1 to 255. |
+| `gap`, `radius`, `color` | Minimum tile spacing, focus radius in DIPs and outline color. |
+| `swap.default` | `"stack"` exchanges whole tiles. `"window"` exchanges their front windows only. |
+| `swap.modifier` | `"shift"`, `"ctrl"` or `"alt"`. Hold the key before starting the drag. |
+| `swap.modified` | Swap mode when the selected key is held. Defaults to `"window"`. |
+
+Each display uses its own work area. Small screens and minimum window sizes
+can reduce the number of tiles. Maximized, fullscreen, fixed-size, owned,
+hidden, tool, topmost and shell windows stay outside the layout. Windows may
+decline placement or focus. The log reports measured placements, marker count
+and available icons. Press **Enter** in the guest demo console to stop Kawai.
+Applications stay open. Original positions are restored where possible.
+
+#### Check stack visibility and swapping
+
+Use four or more eligible windows on one display. With the default settings,
+identify a stack by its markers and choose another tile as the destination.
+
+1. Focus another tile, then maximize an unrelated app. The markers should
+   stay visible. Restore the app before dragging.
+2. Drag a stacked window by its title bar onto the other tile. Release inside
+   the tile. The entire stack and its markers should move there together.
+3. Hold **Shift** before dragging the front window back. Only the two front
+   windows should exchange places. The remaining stack stays in its tile.
+4. Drop over a gap to cancel the exchange. Close or minimize members until
+   only one remains. The markers should disappear and the gutter should close.
+5. With Watch running, try the following replacement for the `swap` property.
+   A plain drag now exchanges front windows, and Ctrl moves the entire stack.
+   Reloading recreates plugin state and can reset the tile order.
+
+```json
+"swap": { "default": "window", "modifier": "ctrl", "modified": "stack" }
+```
+
+The guest log records `Tiling swap=stack` or `Tiling swap=window` on a swap.
+Run `node --test Tests/Unit/Tiling.test.cjs` on the host for the equivalent
+policy checks using simulated snapshots.
+
+### Split View
+
+```powershell
+.\Scripts\VM\Invoke-KawaiVM.ps1 Demo -Scenario SplitView
+```
+
+The layout starts immediately on the primary display. Click a tile first if
+Windows keeps the console focused. A and B share the large tile. C and D
+occupy the upper and lower tiles. Each window shows its place in the layout.
+
+- Click a vertical marker or press **Tab** in any panel to switch stack pages.
+  The filled marker identifies the visible page. The outline follows focus.
+- Drag anywhere outside the markers. Release the pointer over another tile
+  to swap its visible window with yours. The hidden page stays in the stack.
+  Drop in a gap or press **Esc** while dragging to cancel.
+- Press **L** to mirror the split and **R** to restore the initial arrangement.
+- **Alt+F4** closes the lab. **Enter** in the guest console stops Kawai too.
+
+For a quick check, switch to B and drag it onto C. The stack should now
+contain A and C, with B in the upper tile. Switch back to A and press **R**.
+The lab moves only its own windows. Add `-Watch` for FocusBorder edits.
+Changes to the native split fixture require another Demo run.
 
 ### Window Lab controls
 
@@ -68,8 +157,8 @@ clicks reach the application. Repeat at another DPI scale when available.
 
 1. Run `Demo -Scenario WindowLab -Watch` and wait for the host terminal to
    print `Watching`. The running process ID appears in the guest console.
-2. Edit [settings.json](../../Plugins/FocusBorder/settings.json) in the
-   checkout. Try `"radius": 18` and `"color": "#FFB454"`. Save the file.
+2. Edit `build/Settings/FocusBorder.json`. Try `"radius": 18` and
+   `"color": "#FFB454"`. Save the file.
 3. Wait for `Reload <revision> ok`. Click another panel. Its outline should
    use the new settings without changing the Kawai PID or restarting the tour.
 4. Set `radius` to -1 to test rejection. The previous plugin should continue.
@@ -77,8 +166,12 @@ clicks reach the application. Repeat at another DPI scale when available.
 5. Stop monitoring with Ctrl+C on the host. To end the scenario itself, press
    Enter in the guest demo console. Close any text editor separately.
 
-The watcher monitors `FocusBorder.ts`, `index.js` and `settings.json` in
-`Plugins/FocusBorder`. It checks every 300 ms and waits for two matching
+Desktop watches `Tiling.ts` and `Layout.ts` in `Plugins/Tiling`.
+Other scenarios watch `FocusBorder.ts` and `index.js` in `Plugins/FocusBorder`.
+Both the initial deployment and the watcher use `build/Settings/<Plugin>.json`
+when present, falling back to the plugin's `settings.json` when absent.
+Each local file replaces the full settings document for that demo.
+The watcher checks every 300 ms and waits for two matching
 samples before sending these three files through PowerShell Direct. Each
 file must fit within 1 MiB. The guest compiles locally, tests the first
 update and reports success or a rejection. One watcher should manage
@@ -209,7 +302,7 @@ The guest console should print `FocusBorder active` on startup. On a new
 launch the host checks the Kawai process path, session ID and loaded service
 DLL paths. The guest desktop is left running.
 
-Edit [settings.json](../../Plugins/FocusBorder/settings.json) on the host.
+Edit `build/Settings/FocusBorder.json` on the host.
 The default outer corner radius is 10 DIPs. Set `radius` to 0 for square
 corners or try 16 for a rounder look. Run Demo -FocusBorder again to deploy edits.
 
@@ -246,6 +339,8 @@ Plain Demo and automated Test runs do not deploy the overlay.
 | `Demo` | Start a visible TXT scenario and leave it running. |
 | `Demo -FocusBorder` | Add a click-through outline to the current foreground window. |
 | `Demo -Scenario WindowLab -Watch` | Launch the automated tour and monitor source edits. |
+| `Demo -Scenario SplitView` | Start fixed tiles with drag swaps and a two-window stack. |
+| `Demo -Scenario Desktop -Watch` | Tile ordinary guest apps and watch Tiling settings and sources. |
 | `Demo -Scenario Manual` | Start FocusBorder for ordinary guest use. |
 | `SaveCredential` / `ForgetCredential` | Replace or remove the encrypted PowerShell Direct login. |
 | `Test` | Restore, run automated tests, collect reports and restore again. |

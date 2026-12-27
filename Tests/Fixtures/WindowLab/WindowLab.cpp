@@ -1,4 +1,5 @@
 #include "Layout.h"
+#include "SplitView.h"
 
 #include <Windows.h>
 
@@ -7,11 +8,13 @@
 #include <bit>
 #include <cmath>
 #include <cstddef>
+#include <cstdio>
 #include <cwchar>
 #include <exception>
 #include <filesystem>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 namespace
@@ -39,13 +42,22 @@ Handle openGuestHost(const wchar_t* argument)
     DWORD bytes = sizeof(name);
     wchar_t* end = nullptr;
     const DWORD id = std::wcstoul(argument, &end, 10);
-    if (!id || *end ||
-        RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Virtual Machine\\Guest\\Parameters",
-                     L"VirtualMachineName", RRF_RT_REG_SZ, nullptr, name,
-                     &bytes) != ERROR_SUCCESS ||
-        !std::wstring_view(name).starts_with(L"Kawai-"))
+    // Windows PowerShell may leave whitespace after the final argument.
+    if (!id || std::wstring_view(end).find_first_not_of(L" \t") != std::wstring_view::npos)
     {
-        throw std::runtime_error("Window Lab requires a Kawai test VM and host PID");
+        throw std::runtime_error("Invalid Window Lab host PID");
+    }
+    const auto status =
+        RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Virtual Machine\\Guest\\Parameters",
+                     L"VirtualMachineName", RRF_RT_REG_SZ, nullptr, name, &bytes);
+    if (status != ERROR_SUCCESS)
+    {
+        throw std::runtime_error("Cannot read guest identity, Win32 error " +
+                                 std::to_string(status));
+    }
+    if (!std::wstring_view(name).starts_with(L"Kawai-"))
+    {
+        throw std::runtime_error("Window Lab requires a Kawai test VM");
     }
     Handle host(OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, id));
     DWORD session = 0;
@@ -311,10 +323,17 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR command, int)
 {
     try
     {
-        const auto host = openGuestHost(command);
+        constexpr std::wstring_view SPLIT_PREFIX = L"--split ";
+        const bool split = std::wstring_view(command).starts_with(SPLIT_PREFIX);
+        const auto host = openGuestHost(split ? command + SPLIT_PREFIX.size() : command);
         if (!SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))
         {
-            return 1;
+            throw std::runtime_error("Cannot set Window Lab DPI awareness");
+        }
+        if (split)
+        {
+            Kawai::Tests::WindowLab::runSplitView(instance, host.get());
+            return 0;
         }
         WNDCLASSW type{};
         type.hInstance = instance;
@@ -324,7 +343,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR command, int)
         type.style = CS_HREDRAW | CS_VREDRAW;
         if (!type.hCursor || !RegisterClassW(&type))
         {
-            return 1;
+            throw std::runtime_error("Cannot register Window Lab");
         }
         runLab(instance, host.get());
         return 0;
@@ -332,6 +351,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR command, int)
     catch (const std::exception& error)
     {
         OutputDebugStringA(error.what());
+        std::fprintf(stderr, "%s\n", error.what());
         return 1;
     }
 }

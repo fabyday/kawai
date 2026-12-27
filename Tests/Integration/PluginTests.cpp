@@ -109,7 +109,7 @@ void testPlugin()
                   messages.find("[DEBUG] FocusBorder initialized") != std::string::npos);
     requireResult(desktop.m_calls == 0);
     plugin.update();
-    requireResult(desktop.m_border == std::array<int32_t, 7>{-1920, 0, 0, 800, 5, 0x24D8FF, 21});
+    requireResult(desktop.m_border == std::array<int32_t, 7>{-1927, -7, 7, 807, 5, 0x24D8FF, 21});
     desktop.m_bottom = 1080;
     plugin.update();
     requireResult(desktop.m_border[4] == 0);

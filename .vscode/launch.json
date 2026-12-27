@@ -107,6 +107,8 @@
             "description": "Guest scenario",
             "options": [
                 "WindowLab",
+                "SplitView",
+                "Desktop",
                 "Editor",
                 "Manual"
             ],

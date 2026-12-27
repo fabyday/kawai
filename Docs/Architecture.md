@@ -15,12 +15,16 @@ flowchart LR
     App --> Loader[Native service manager]
     App --> Runtime[QuickJS-NG]
     Runtime --> Policy[FocusBorder.ts]
+    Runtime --> Tiling[Tiling.ts]
     Loader --> W[Window.dll]
     Loader --> D[Display.dll]
     Loader --> O[Overlay.dll]
     Policy -->|foreground snapshot| W
     Policy -->|monitor and DPI| D
     Policy -->|show or hide| O
+    Tiling -->|enumerate, place, activate| W
+    Tiling -->|work areas| D
+    Tiling -->|markers and clicks| O
     Runner -->|source revisions| Runtime
 ```
 
@@ -55,21 +59,38 @@ Only the fixture's Windows adapter maps slots to owned windows. The
 [layout test](../Tests/Unit/LayoutTests.cpp) runs without a Windows
 desktop. This is a test of the layout model, not a system-wide tiler.
 
-A future layout service can accept a logical tree and compute placements
-for arbitrary window identities. A tiling plugin would choose insertion,
-balancing and removal rules. A window service would resolve transient
-handles immediately before applying placements. A stack indicator could
-consume the same tree independently. Those APIs are not part of SDK 1.0.
+The [Split View scenario](../Scripts/VM/README.md#split-view) uses the same
+rectangles with four fixture windows. `SplitState` tracks two stack pages and
+two side windows. Hit testing uses half-open slot bounds in screen pixels.
+Dropping exchanges the visible occupants while preserving the hidden page.
+The [fixture adapter](../Tests/Fixtures/WindowLab/SplitView.cpp) owns pointer
+capture, window placement and stack markers. FocusBorder runs in Kawai and
+observes the focused window independently of the selected stack page.
+
+The [Desktop scenario](../Scripts/VM/README.md#desktop) runs the
+[Tiling plugin](../Plugins/Tiling/Tiling.ts) on ordinary application windows.
+It reconciles stable service IDs per monitor and pauses placement during native
+moves. A plugin rule selects a whole-tile or front-window exchange when a
+drag starts. The host exposes modifier state without interpreting the rule.
+Each tile retains its membership as focus changes. Marker visibility follows
+membership independently of the foreground border. Its [layout functions](../Plugins/Tiling/Layout.ts)
+return placements and external marker geometry independently. Stacked windows
+share a rectangle and retain normal Windows z-order. The frontmost member
+determines the highlighted marker. Overlay receives generic item IDs,
+geometry, icon or glyph and styling. Only the plugin associates a click
+with a particular window and requests activation.
 
 ## Desktop UI and settings
 
-Today Overlay owns the click-through ring, Window observes focus and
-Display supplies monitor bounds, work areas and DPI. FocusBorder chooses
+Overlay owns the click-through ring and interactive items. Window observes
+focus and manages placements. Display supplies monitor bounds, work areas
+and DPI. FocusBorder chooses
 eligibility, color, thickness and radius. The plugin's
 [settings schema](../Plugins/FocusBorder/settings.schema.json) drives
 VS Code completion. The plugin also validates values on load. Settings are
-read from the trusted package. Only the demo watcher publishes changes
-into a running guest.
+read from the trusted package. The VM runner can stage a local test copy
+from `build/Settings` without altering the plugin sources. Only the demo
+watcher publishes changes into a running guest.
 
 For additional desktop surfaces, keep rendering, hit testing, monitor
 scaling and resource cleanup in shared capabilities. Keep content and

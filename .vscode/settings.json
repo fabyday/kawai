@@ -6,8 +6,12 @@
     "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
     "json.schemas": [
         {
-            "fileMatch": ["/Plugins/FocusBorder/settings.json"],
+            "fileMatch": ["/Plugins/FocusBorder/settings.json", "/build/Settings/FocusBorder.json"],
             "url": "./Plugins/FocusBorder/settings.schema.json"
+        },
+        {
+            "fileMatch": ["/Plugins/Tiling/settings.json", "/build/Settings/Tiling.json"],
+            "url": "./Plugins/Tiling/settings.schema.json"
         }
     ]
 }

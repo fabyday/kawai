@@ -30,8 +30,8 @@ jobs:
         run: cmake --build build/CI --config Release --parallel 2
       - name: Test the host and services
         run: ctest --test-dir build/CI -C Release --no-tests=error --output-on-failure
-      - name: Test FocusBorder
-        run: node --test Tests/Unit/FocusBorder.test.cjs
+      - name: Test plugin policies
+        run: node --test Tests/Unit/FocusBorder.test.cjs Tests/Unit/Tiling.test.cjs
       - name: Test VM scripts with simulated guests
         run: ./Scripts/VM/Test-VMWorkflow.ps1
       - name: Stage runtime

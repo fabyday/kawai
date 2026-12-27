@@ -38,6 +38,12 @@ Assert-KawaiRejection {
 Assert-KawaiRejection {
     & (Join-Path $PSScriptRoot 'Invoke-KawaiVM.ps1') Retry -Scenario WindowLab -WhatIf
 } '-Scenario and -Watch require the Demo action.'
+Assert-KawaiRejection {
+    & (Join-Path $PSScriptRoot 'Invoke-KawaiVM.ps1') Retry -Scenario SplitView -WhatIf
+} '-Scenario and -Watch require the Demo action.'
+Assert-KawaiRejection {
+    & (Join-Path $PSScriptRoot 'Invoke-KawaiVM.ps1') Retry -Scenario Desktop -WhatIf
+} '-Scenario and -Watch require the Demo action.'
 
 function Get-VM { param($Name) $fakeVM }
 function Get-VMNetworkAdapter { param($VM, $VMSnapshot) if ($connected) { 'Adapter' } }

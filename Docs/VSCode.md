@@ -46,6 +46,25 @@ workspace code in Node with normal user permissions. It does not attach to
 QuickJS. The C++ targets debug local processes. The PowerShell target does
 not attach a native debugger to the guest.
 
+## Try settings locally
+
+Choose **Ctrl+Shift+P → Tasks: Run Task → Kawai: Preview settings** with
+Node.js 22.18 or newer. The task creates missing test files from packaged
+defaults and leaves existing edits alone. Use **Ctrl+P** to open
+`build/Settings/Tiling.json` or `build/Settings/FocusBorder.json`.
+Use **Ctrl+Space** for completions. Save to update the terminal preview.
+
+The preview uses five simulated windows and the plugin's layout functions.
+Each bracket shows the members of one tile. Both drag examples start with
+the same layout. Change `swap.modifier` to `"ctrl"` and compare the output.
+No VM or running Kawai process is required. Stop the task with Ctrl+C.
+For a one-time preview run `node Scripts/PreviewSettings.mjs`.
+
+These files are local to this checkout and live under the excluded build
+directory. Back them up before cleaning that directory. Move a file aside
+and rerun the preview to restore its defaults. Normal builds and release
+packages continue to use the defaults in the plugin directories.
+
 ## Interactive VM testing
 
 Follow [VM setup and scenarios](../Scripts/VM/README.md) first. VS Code
@@ -54,11 +73,23 @@ is unavailable there, use the commands in an authorized PowerShell terminal.
 
 Open **Ctrl+Shift+P → Tasks: Run Task** and choose **Kawai: VM watch**.
 Pick **WindowLab**. Sign in to the guest if necessary. After the tour, change
-`radius` in `Plugins/FocusBorder/settings.json` and save. Use Ctrl+Space
+`radius` in `build/Settings/FocusBorder.json` and save. Use Ctrl+Space
 for property suggestions and hover for the allowed units and ranges. Watch for
 `Reload <revision> ok` in the task terminal. An error keeps the current
 plugin active. Save a correction to retry. Ctrl+C detaches the watcher.
 Enter in the guest console stops the demo.
+
+Choose **SplitView** in the same task to start directly in the
+[interactive split and stack example](../Scripts/VM/README.md#split-view).
+The watcher updates FocusBorder. Rebuild the native fixture by rerunning the task.
+
+Choose **Desktop** for [ordinary guest applications](../Scripts/VM/README.md#desktop).
+Open `build/Settings/Tiling.json` and switch `indicator` between `icons`
+and `lines`. Save to reload the plugin in the current guest session.
+Use **Tasks: Run Task → Kawai: Test Tiling rules** with Node.js 22.18 or newer
+to preview the selected swap modes and run the simulated drag and focus tests.
+See the [VM checklist](../Scripts/VM/README.md#check-stack-visibility-and-swapping)
+for a manual run.
 
 | Task | Use |
 | --- | --- |

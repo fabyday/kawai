@@ -44,7 +44,8 @@ foreach ($folder in @($local, $deployed)) {
 }
 $hostLog = Join-Path $root 'Kawai\Logs\Kawai.log'
 $messages = [Collections.Generic.List[string]]::new()
-$edits = Join-Path $local 'settings.json'
+$settings = New-Item -ItemType Directory -Path (Join-Path $root 'build\Settings')
+$edits = Join-Path $settings.FullName 'FocusBorder.json'
 function Invoke-Command {
     param($Session, $ScriptBlock, $ArgumentList, $ErrorAction)
     if ($Session -ne 'Loopback' -or [datetime]::UtcNow -gt $limit) { throw 'Watch loop timeout.' }
@@ -84,6 +85,9 @@ try {
         $messages[1] -notlike 'error *fixture rejected*' -or $messages[2] -ne 'ok' -or
         $app.HasExited -or !(Select-String -LiteralPath $hostLog -SimpleMatch 'radius=22' -Quiet)) {
         throw "Unexpected reload sequence. Check $hostLog"
+    }
+    if ((Get-Content (Join-Path $local 'settings.json') -Raw) -ne '{"radius":10}') {
+        throw 'Test settings modified the source package.'
     }
     Write-Output 'Live demo loopback passed. The same process recovered from compile and first-update errors.'
 } finally {

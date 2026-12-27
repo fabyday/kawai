@@ -34,6 +34,8 @@ test("reject invalid styling before showing an overlay", () => {
         assert.throws(() => createFocusBorder({ color }), TypeError);
     }
     assert.throws(() => createFocusBorder({ enabled: "false" }), TypeError);
+    assert.throws(() => createFocusBorder({ raduis: 12 }), TypeError);
+    assert.throws(() => createFocusBorder([]), TypeError);
 });
 
 test("zero radius keeps square corners", () => {

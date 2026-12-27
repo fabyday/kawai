@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 [CmdletBinding()]
-param([switch]$FocusBorder)
+param([switch]$FocusBorder, [ValidateSet('Tiling','FocusBorder')][string]$DemoPlugin = 'FocusBorder')
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -60,14 +60,30 @@ if ($FocusBorder) {
     foreach ($file in @('esbuild.exe', 'Services\FocusBorder.services', 'Services\Window.dll',
                          'Services\Display.dll', 'Services\Overlay.dll',
                          'Plugins\FocusBorder\FocusBorder.ts', 'Plugins\FocusBorder\index.js',
-                         'Plugins\FocusBorder\settings.json')) {
+                         'Plugins\FocusBorder\settings.json', 'Services\Tiling.services',
+                         'Plugins\Tiling\Tiling.ts','Plugins\Tiling\Layout.ts','Plugins\Tiling\settings.json')) {
         $target = Join-Path $package $file
         $null = New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force
         Copy-Item -LiteralPath (Join-Path $release $file) -Destination $target
     }
-    $check = Start-Process -FilePath (Join-Path $package 'Kawai.exe') -WindowStyle Hidden -Wait -PassThru `
-        -ArgumentList '--check','--plugin','FocusBorder'
-    if ($check.ExitCode -ne 0) { throw 'FocusBorder package check failed. See %LOCALAPPDATA%\Kawai\Logs\Kawai.log.' }
+    $settings = Join-Path $root "build\Settings\$DemoPlugin.json"
+    if (Test-Path -LiteralPath $settings -PathType Leaf) {
+        if ((Get-Item -LiteralPath $settings).Length -gt 1MB) { throw "Settings exceed 1 MiB: $settings" }
+        Copy-Item -LiteralPath $settings -Destination (Join-Path $package "Plugins\$DemoPlugin\settings.json") -Force
+        Write-Host "VM test settings: $settings"
+    }
+    # Keep demo bundles and diagnostics separate from the developer's normal Kawai cache.
+    $originalData = $env:LOCALAPPDATA
+    try {
+        $env:LOCALAPPDATA = Join-Path $build 'PackageChecks'
+        $check = Start-Process -FilePath (Join-Path $package 'Kawai.exe') -WindowStyle Hidden -Wait -PassThru `
+            -ArgumentList '--check','--plugin',$DemoPlugin
+        if ($check.ExitCode -ne 0) {
+            throw "$DemoPlugin package check failed. See $env:LOCALAPPDATA\Kawai\Logs\Kawai.log."
+        }
+    } finally {
+        $env:LOCALAPPDATA = $originalData
+    }
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Invoke-GuestTests.ps1') -Destination $package
 Set-Content -LiteralPath (Join-Path $package 'CTestTestfile.cmake') -Value $manifest -Encoding Ascii

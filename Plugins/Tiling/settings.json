@@ -1,0 +1,15 @@
+{
+    "tiles": 3,
+    "gap": 12,
+    "radius": 10,
+    "color": "#24D8FF",
+    "indicator": "icons",
+    "size": 32,
+    "inactiveOpacity": 128,
+    "symbols": [],
+    "swap": {
+        "default": "stack",
+        "modifier": "shift",
+        "modified": "window"
+    }
+}

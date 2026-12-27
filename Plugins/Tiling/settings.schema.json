@@ -1,0 +1,27 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Kawai Tiling",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["tiles", "gap", "radius", "color", "indicator", "size", "inactiveOpacity", "symbols"],
+    "properties": {
+        "tiles": { "type": "integer", "minimum": 1, "maximum": 3, "description": "Maximum tiles per display. Extra windows join the stack." },
+        "swap": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["default", "modifier", "modified"],
+            "properties": {
+                "default": { "enum": ["stack", "window"], "default": "stack", "description": "Exchange entire tiles or only the front windows." },
+                "modifier": { "enum": ["shift", "ctrl", "alt"], "default": "shift", "description": "Hold this key when starting a title bar drag." },
+                "modified": { "enum": ["stack", "window"], "default": "window", "description": "Swap behavior when the modifier is held." }
+            }
+        },
+        "gap": { "type": "integer", "minimum": 6, "maximum": 64, "description": "Minimum gap in DIPs." },
+        "radius": { "type": "integer", "minimum": 0, "maximum": 64, "description": "Outer focus radius in DIPs." },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "indicator": { "enum": ["icons", "lines"], "description": "External app icons or thin bars." },
+        "size": { "type": "integer", "minimum": 16, "maximum": 64, "description": "Marker height in DIPs." },
+        "inactiveOpacity": { "type": "integer", "minimum": 1, "maximum": 255 },
+        "symbols": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 1 }, "description": "Optional single BMP characters in stack order. Empty uses app icons." }
+    }
+}

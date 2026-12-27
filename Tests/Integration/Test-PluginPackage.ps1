@@ -31,6 +31,7 @@ try {
     $null = New-Item -ItemType Directory -Path "$root\Kawai"
     Set-Content -LiteralPath "$root\Kawai\LogLevel.txt" -Encoding Ascii -Value 'VERBOSE'
     Copy-Item -LiteralPath (Join-Path $Bin 'esbuild.exe') -Destination $compiler
+    Invoke-PluginCheck 0 'Tiling'
     Invoke-PluginCheck 0
     $first = (Get-FileHash -LiteralPath $cache).Hash
     Invoke-PluginCheck 0

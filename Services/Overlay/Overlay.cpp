@@ -1,8 +1,10 @@
 #include "Adapter.h"
 #include "BorderRegion.h"
+#include "Items.h"
 
 #include <Windows.h>
 
+#include <iterator>
 #include <optional>
 #include <stdexcept>
 #include <system_error>
@@ -174,7 +176,36 @@ void Overlay::showBorder(const RECT& bounds, Style style)
     m_rgb = rgb;
     m_bounds = bounds;
 }
-using Layer = std::optional<Overlay>;
+struct Layer
+{
+    std::optional<Overlay> m_border;
+    std::optional<Items> m_items;
+};
+
+void showItem(Layer& layer, const int32_t* args, KawaiResult&)
+{
+    if (!layer.m_items)
+    {
+        layer.m_items.emplace();
+    }
+    layer.m_items->showItem(args);
+}
+
+void removeItem(Layer& layer, const int32_t* args, KawaiResult&)
+{
+    if (layer.m_items)
+    {
+        layer.m_items->removeItem(args[0]);
+    }
+}
+
+void takeClick(Layer& layer, const int32_t*, KawaiResult& result)
+{
+    if (layer.m_items)
+    {
+        layer.m_items->takeClick(result);
+    }
+}
 
 void applyBorder(Layer& layer, const int32_t* args, int radius)
 {
@@ -188,11 +219,11 @@ void applyBorder(Layer& layer, const int32_t* args, int radius)
     {
         throw std::invalid_argument("Invalid border");
     }
-    if (!layer)
+    if (!layer.m_border)
     {
-        layer.emplace();
+        layer.m_border.emplace();
     }
-    layer->showBorder(bounds, {pixels, static_cast<unsigned>(rgb), radius});
+    layer.m_border->showBorder(bounds, {pixels, static_cast<unsigned>(rgb), radius});
 }
 
 void showBorder(Layer& layer, const int32_t* args, KawaiResult&)
@@ -207,18 +238,21 @@ void showRoundedBorder(Layer& layer, const int32_t* args, KawaiResult&)
 
 void hideBorder(Layer& layer, const int32_t*, KawaiResult&)
 {
-    if (layer)
+    if (layer.m_border)
     {
-        layer->hideBorder();
+        layer.m_border->hideBorder();
     }
 }
 
-constexpr KawaiMethod METHODS[] = {
-    {"showBorder", 6, invokeMethod<Layer, showBorder>},
-    {"hideBorder", 0, invokeMethod<Layer, hideBorder>},
-    {"showRoundedBorder", 7, invokeMethod<Layer, showRoundedBorder>}};
-constexpr KawaiService SERVICE{KAWAI_SERVICE_ABI,     {"Overlay", 1, 0},     0, nullptr, 3, METHODS,
-                               createInstance<Layer>, destroyInstance<Layer>};
+constexpr KawaiMethod METHODS[] = {{"showBorder", 6, invokeMethod<Layer, showBorder>},
+                                   {"hideBorder", 0, invokeMethod<Layer, hideBorder>},
+                                   {"showRoundedBorder", 7, invokeMethod<Layer, showRoundedBorder>},
+                                   {"showItem", 10, invokeMethod<Layer, showItem>},
+                                   {"removeItem", 1, invokeMethod<Layer, removeItem>},
+                                   {"takeClick", 0, invokeMethod<Layer, takeClick>}};
+constexpr KawaiService SERVICE{
+    KAWAI_SERVICE_ABI,     {"Overlay", 1, 0},     0, nullptr, std::size(METHODS), METHODS,
+    createInstance<Layer>, destroyInstance<Layer>};
 } // namespace
 } // namespace Kawai::Services
 

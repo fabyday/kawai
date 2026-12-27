@@ -118,7 +118,7 @@ coordinates and DPI scaling, and exercise logging and script failures. The
 following checks exercise the pure policy and the packaged host independently.
 
 ```powershell
-node --test Tests/Unit/FocusBorder.test.cjs
+node --test Tests/Unit/FocusBorder.test.cjs Tests/Unit/Tiling.test.cjs
 .\Tests\Integration\Test-PluginPackage.ps1 -Bin .\build\VS2022\Debug
 ```
 
@@ -182,12 +182,57 @@ The plugin converts both dimensions to physical pixels. Overlay 1.0 keeps
 `showBorder` for square corners and adds `showRoundedBorder` with a final
 nonnegative outer radius argument. The radius is limited to half the smaller
 dimension. The inner radius is the outer radius minus the thickness, with a
-minimum of zero. Both calls draw inside the frame without taking focus.
+minimum of zero. Both calls draw inside the supplied bounds without taking focus.
+For restored windows the plugins expand those bounds by the rounded corner's
+diagonal inset. This covers square corners without changing an app's window region.
 Hidden, cloaked, minimized, tool, shell and non-maximized
 fullscreen windows clear it. Use the [VM editor scenario](../Scripts/VM/README.md#highlight-the-focused-window)
 to inspect rendering. The legacy standalone fixture is excluded from default builds.
 
+## Desktop tiling and external markers
+
+Use `Kawai.exe --plugin Tiling` in the [isolated VM](../Scripts/VM/README.md#desktop).
+This plugin moves ordinary windows, including ones already open. It draws
+its own focus ring. The host runs one selected plugin at a time.
+
+Window and Overlay retain version 1.0 and ABI 1. The updated [managed
+declarations](../SDK/Managed/index.d.ts) require matching service builds.
+Calls run synchronously in `update()`. Expected placement and focus failures
+return `{ok: 0}`. Invalid overlay requests throw.
+
+- `Window.enumerateWindows()` replaces the front-to-back snapshot and
+  returns its count. `readWindow(index)` returns a visible frame in physical
+  screen pixels, pointer coordinates, move/size and foreground flags, an opaque
+  ID and a system icon index. The `shift`, `ctrl` and `alt` flags are sampled
+  during a foreground move/size operation only. Otherwise each is zero.
+  The [Tiling settings](../Plugins/Tiling/settings.json) select the swap mode
+  on the first active drag sample. The [VM checklist](../Scripts/VM/README.md#check-stack-visibility-and-swapping)
+  covers focus changes, stack movement and modifier overrides.
+  Invalid or disappeared entries return null.
+  IDs expire on removal or service shutdown. Icon lookups use a background
+  worker and [SHGetFileInfoW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shgetfileinfow).
+  An unavailable or pending icon has index -1.
+- `Window.setFrame(id, left, top, right, bottom)` rechecks identity and
+  eligibility, compensates for invisible resize margins and submits a
+  [placement request](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos).
+  Tiling measures the resulting frames and adjusts splits for minimum sizes.
+  The service attempts to restore still-managed windows on normal shutdown.
+  `activateWindow(id)` requests foreground focus, subject to Windows policy.
+- `Overlay.showItem` creates or updates a clickable topmost item by positive
+  ID. Width and height are 1–512 physical pixels, radius 0–256, RGB 0x000000
+  through 0xFFFFFF and opacity 1–255. Pass a Window icon index or -1 and
+  an optional BMP fallback character code (0 for none). `takeClick()` consumes
+  the most recent click or returns null. `removeItem(id)` releases the item.
+  ID 0 clears all items. The service releases all remaining items on shutdown.
+
+Use Node.js 22.18 or newer for the TypeScript policy tests.
+
 ## Live plugin updates
+
+Use the [local settings preview](VSCode.md#try-settings-locally) to test a
+configuration without changing package defaults. The VM runner and VS Code
+Tiling test task also read these checkout-local copies. Regular CMake builds
+and release packages never copy them.
 
 The optional trailing `--watch` on `Kawai.exe --plugin Name` enables the
 development reload protocol. It cannot be combined with `--check`.

@@ -89,6 +89,38 @@
             }
         },
         {
+            "label": "Kawai: Preview settings",
+            "type": "process",
+            "command": "node",
+            "args": ["Scripts/PreviewSettings.mjs", "--watch"],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true
+            },
+            "runOptions": {
+                "instanceLimit": 1
+            }
+        },
+        {
+            "label": "Kawai: Test Tiling rules",
+            "type": "process",
+            "command": "node",
+            "args": ["--test", "Tests/Unit/Tiling.test.cjs"],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "KAWAI_TEST_SETTINGS": "${workspaceFolder}/build/Settings/Tiling.json"
+                }
+            },
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
             "label": "Kawai: Check FocusBorder",
             "type": "process",
             "command": "${workspaceFolder}/build/VS2022/Debug/Kawai.exe",
@@ -359,6 +391,8 @@
             "description": "Guest scenario",
             "options": [
                 "WindowLab",
+                "SplitView",
+                "Desktop",
                 "Editor",
                 "Manual"
             ],
